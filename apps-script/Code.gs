@@ -14,7 +14,7 @@ var CONFIG = {
   // New columns go last so existing rows keep their positions.
   HEADERS: ['Дата и время', 'Имя', 'Фамилия', 'Компания', 'Согласие', 'Email', 'Телефон'],
   TIME_ZONE: 'Asia/Almaty',
-  CLOSES_AT_MS: Date.parse('2026-12-11T09:15:00+05:00'),
+  CLOSES_AT_MS: Date.parse('2026-12-10T22:55:00+05:00'),
   MAX_BODY_LENGTH: 4096,
   MAX_TOKEN_LENGTH: 2048,
   MAX_REGISTRATIONS: 1500,
