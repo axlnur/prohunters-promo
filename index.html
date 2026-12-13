@@ -51,15 +51,20 @@
   <!-- Replaces the whole page from data-shows-from -->
   <section id="finale" class="hero" data-shows-from="2026-12-11T13:30:00+05:00" hidden>
     <div class="hero-background"></div>
+    <!-- Tree and garlands from js/app.js until data-until -->
+    <canvas class="finale-decor" data-until="2027-01-05T00:00:00+05:00" aria-hidden="true"></canvas>
     <div class="container">
-      <div class="hero-content">
-        <img src="img/logo.png" alt="ProHunters" class="hero-logo">
-        <p class="hero-eyebrow">Рейтинг работодателей&nbsp;2026</p>
-        <h1 class="hero-title">
-          <span class="hero-title-line">Мероприятие прошло.</span>
-          <span class="hero-title-line hero-title-line--accent">Всем спасибо!</span>
-        </h1>
-        <p class="hero-subtitle">Спасибо, что были с&nbsp;нами. До&nbsp;новых встреч!<br>Команда <strong class="hero-subtitle__rating">ProHunters</strong></p>
+      <div class="finale-stage">
+        <div class="hero-content">
+          <img src="img/logo.png" alt="ProHunters" class="hero-logo">
+          <p class="hero-eyebrow">Рейтинг работодателей&nbsp;2026</p>
+          <h1 class="hero-title">
+            <span class="hero-title-line">Мероприятие прошло.</span>
+            <span class="hero-title-line hero-title-line--accent">Всем спасибо!</span>
+          </h1>
+          <p class="hero-subtitle">Спасибо, что были с&nbsp;нами. До&nbsp;новых встреч!<br>Команда <strong class="hero-subtitle__rating">ProHunters</strong></p>
+        </div>
+        <div class="finale-tree" aria-hidden="true"></div>
       </div>
     </div>
   </section>

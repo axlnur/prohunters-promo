@@ -100,7 +100,7 @@ npm ci
 ├── img/
 │   ├── logo.png
 │   └── speakers/        # Portraits (960×1200) and avatars (280×280)
-├── js/app.js            # Speaker data, dialogs, and registration form
+├── js/app.js            # Speaker data, dialogs, registration form, finale tree
 ├── index.html           # Page markup and Content Security Policy
 ├── llms.txt             # Event summary for AI agents
 ├── prohunters.ics       # Calendar file

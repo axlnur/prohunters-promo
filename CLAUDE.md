@@ -23,6 +23,7 @@ Update every location when a fact changes:
 - **Event date, time, venue:** `index.html` (body and meta tags), `prohunters.ics`, `llms.txt`
 - **Registration deadline:** `data-closes-at` on `#registration-form` and `CLOSES_AT_MS` in `apps-script/Code.gs`, which must match
 - **Post-event page:** `data-shows-from` on `#finale`; from that moment only the finale screen is shown
+- **Holiday decor:** `data-until` on `.finale-decor`; until then the finale screen shows the tree and garlands drawn in `js/app.js`, afterwards its plain layout
 - **Program:** `index.html`, `llms.txt`
 - **Speaker name or role:** cards and program in `index.html`, `speakersData` in `js/app.js`, `llms.txt`
 - **Speaker bio or topic:** `speakersData` in `js/app.js`

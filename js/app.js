@@ -277,6 +277,524 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // ============================================
+// FINALE DECOR
+// ============================================
+
+// A particle tree and light garlands on the finale screen until data-until.
+// Drag the tree to spin it, tap it to scatter it into stardust.
+document.addEventListener('DOMContentLoaded', () => {
+  const finale = document.getElementById('finale');
+  const canvas = finale?.querySelector('.finale-decor');
+  const treeBox = finale?.querySelector('.finale-tree');
+  const ctx = canvas?.getContext('2d');
+
+  if (!ctx || !treeBox || finale.hidden) return;
+  if (!(Date.now() < Date.parse(canvas.dataset.until || ''))) return;
+
+  finale.classList.add('is-festive');
+
+  const TAU = Math.PI * 2;
+  const COS_TILT = Math.cos(0.2);
+  const SIN_TILT = Math.sin(0.2);
+  const FOCAL = 3.2;
+  const BASE_SPIN = 0.24;
+  const STILL_TIME = 40;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const still = () => reducedMotion.matches;
+
+  const COLORS = {
+    pine: [44, 140, 98],
+    emerald: [92, 204, 150],
+    gold: [228, 186, 104],
+    champagne: [250, 232, 192],
+    warm: [255, 222, 160],
+    ruby: [236, 60, 70],
+    sapphire: [120, 154, 240]
+  };
+  const LIGHT_COLORS = ['ruby', 'gold', 'emerald', 'warm', 'sapphire'];
+  const BAUBLE_COLORS = ['ruby', 'gold', 'ruby', 'emerald', 'champagne'];
+
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const clamp01 = (value) => Math.min(1, Math.max(0, value));
+  const smooth = (value) => value * value * (3 - 2 * value);
+  const easeOutBack = (value) => 1 + 2.4 * (value - 1) ** 3 + 1.4 * (value - 1) ** 2;
+  const rgba = (rgb, alpha, shade = 1) => `rgba(${rgb.map((c) => Math.round(c * shade)).join(', ')}, ${alpha})`;
+
+  function sprite(width, height, draw) {
+    const image = document.createElement('canvas');
+    image.width = width;
+    image.height = height;
+    draw(image.getContext('2d'));
+    return image;
+  }
+
+  const glow = {};
+  const bauble = {};
+  for (const [name, rgb] of Object.entries(COLORS)) {
+    glow[name] = sprite(64, 64, (g) => {
+      const fill = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      fill.addColorStop(0, 'rgba(255, 252, 244, 1)');
+      fill.addColorStop(0.14, rgba(rgb, 0.95));
+      fill.addColorStop(0.42, rgba(rgb, 0.26));
+      fill.addColorStop(1, rgba(rgb, 0));
+      g.fillStyle = fill;
+      g.fillRect(0, 0, 64, 64);
+    });
+    bauble[name] = sprite(64, 64, (g) => {
+      const fill = g.createRadialGradient(24, 22, 1, 32, 32, 31);
+      fill.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      fill.addColorStop(0.2, rgba(rgb, 1));
+      fill.addColorStop(0.75, rgba(rgb, 1, 0.42));
+      fill.addColorStop(1, rgba(rgb, 1, 0.18));
+      g.fillStyle = fill;
+      g.beginPath();
+      g.arc(32, 32, 31, 0, TAU);
+      g.fill();
+    });
+  }
+
+  const haze = (rgb, strength) => sprite(64, 64, (g) => {
+    const fill = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    fill.addColorStop(0, rgba(rgb, strength));
+    fill.addColorStop(0.5, rgba(rgb, strength * 0.3));
+    fill.addColorStop(1, rgba(rgb, 0));
+    g.fillStyle = fill;
+    g.fillRect(0, 0, 64, 64);
+  });
+  const goldHaze = haze(COLORS.gold, 0.35);
+  glow.mist = haze(COLORS.pine, 0.5);
+
+  // Vintage bulb, 14 × 24 units, hanging from the wire at (7, 0)
+  const SOCKET = new Path2D('M4.4 0h5.2v6.4H4.4z');
+  const GLASS = new Path2D('M4.2 6c-3.4 3-3.6 9.5 2.8 16 6.4-6.5 6.2-13 2.8-16z');
+  const bulbSprite = {};
+  for (const name of LIGHT_COLORS) {
+    const rgb = COLORS[name];
+    const draw = (lit) => sprite(56, 96, (g) => {
+      g.scale(4, 4);
+      const fill = g.createRadialGradient(6, 13, 0.5, 7, 14, 8);
+      fill.addColorStop(0, lit ? 'rgba(255, 252, 240, 1)' : rgba(rgb, 0.9, 0.55));
+      fill.addColorStop(0.45, rgba(rgb, lit ? 1 : 0.85, lit ? 1 : 0.4));
+      fill.addColorStop(1, rgba(rgb, lit ? 0.95 : 0.8, lit ? 0.7 : 0.25));
+      g.fillStyle = fill;
+      g.fill(GLASS);
+      g.fillStyle = '#20352a';
+      g.fill(SOCKET);
+      g.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      g.fillRect(5, 0.6, 1, 5.2);
+    });
+    bulbSprite[name] = { on: draw(true), off: draw(false) };
+  }
+
+  // Velvet bow, 100 × 72 units, knot at (50, 24)
+  const bow = sprite(200, 144, (g) => {
+    g.scale(2, 2);
+    g.translate(50, 24);
+    const velvet = g.createLinearGradient(0, -22, 0, 48);
+    velvet.addColorStop(0, '#d33a43');
+    velvet.addColorStop(0.45, '#a5171d');
+    velvet.addColorStop(1, '#5c0a0f');
+    const loops = new Path2D('M-5-4C-18-22-46-26-46-8S-20 8-5 3zM5-4C18-22 46-26 46-8S20 8 5 3z');
+    g.fillStyle = velvet;
+    g.fill(new Path2D('M-4 3C-10 14-18 28-26 42l9-3 5 9C-6 32-2 18 1 5zM4 3C10 14 18 28 26 42l-9-3-5 9C6 32 2 18-1 5z'));
+    g.fill(loops);
+    g.fillStyle = 'rgba(40, 0, 4, 0.45)';
+    g.fill(new Path2D('M-6-1C-16-10-32-12-38-8C-30-4-16-2-6 2zM6-1C16-10 32-12 38-8C30-4 16-2 6 2z'));
+    g.strokeStyle = 'rgba(255, 210, 200, 0.18)';
+    g.stroke(loops);
+    g.fillStyle = '#b8222a';
+    g.fill(new Path2D('M-7-7Q0-10 7-7Q9 0 7 6Q0 9-7 6Q-9 0-7-7z'));
+  });
+
+  // Tree space: y runs from 0 at the tip to 1 at the base, radii are in tree heights
+  const radiusAt = (y) => 0.4 * y * (0.74 + 0.26 * ((y * 6) % 1));
+  const particles = [];
+  const baubles = [];
+  const star = { e: 0, from: 0 };
+  const add = (particle) => {
+    const item = { e: 0, from: 0, sx: Math.random(), sy: Math.random(), ph: rand(0, TAU), tw: 0, amp: 0, burst: rand(0, 0.3), ...particle };
+    (item.kind === 'bauble' ? baubles : particles).push(item);
+  };
+
+  const box = treeBox.getBoundingClientRect();
+  const needles = Math.round(Math.min(1900, Math.max(700, Math.min(box.height * 0.78, box.width / 0.95) * 3.4)));
+  for (let i = 0; i < needles; i++) {
+    const y = 0.03 + 0.97 * Math.sqrt(Math.random());
+    const roll = Math.random();
+    const color = roll < 0.55 ? 'pine' : roll < 0.7 ? 'emerald' : roll < 0.92 ? 'gold' : 'champagne';
+    const bright = color === 'gold' || color === 'champagne';
+    add({
+      color, y,
+      a: rand(0, TAU),
+      r: radiusAt(y) * Math.sqrt(rand(0.3, 1)),
+      size: bright ? rand(5, 11) : rand(6, 11),
+      alpha: bright ? rand(0.6, 0.95) : rand(0.45, 0.8),
+      tw: bright ? rand(1.2, 3.6) : rand(0.5, 1.2),
+      amp: bright ? 0.6 : 0.15,
+      delay: (1 - y) * 1.1 + rand(0, 0.5)
+    });
+  }
+  for (let i = 0; i < 90; i++) {
+    const y = 0.08 + 0.9 * Math.sqrt(Math.random());
+    add({ color: 'mist', y, a: rand(0, TAU), r: radiusAt(y) * rand(0.1, 0.75), size: rand(36, 70), alpha: rand(0.25, 0.4), delay: (1 - y) * 1.1 + rand(0, 0.5) });
+  }
+  for (let i = 0; i < 220; i++) {
+    const s = i / 220;
+    const y = 0.98 - 0.91 * s;
+    add({ kind: 'tinsel', color: 'champagne', y, s, a: s * TAU * 4.5, r: radiusAt(y) * 1.03, size: rand(3.5, 5), alpha: 0.6, delay: 1 + s });
+  }
+  for (let i = 0; i < 38; i++) {
+    const s = (i + 0.5) / 38;
+    const y = 0.97 - 0.88 * s;
+    add({ kind: 'light', color: LIGHT_COLORS[i % LIGHT_COLORS.length], y, s, a: s * TAU * 3.5 + Math.PI, r: radiusAt(y) * 1.05, size: rand(15, 19), alpha: 1, delay: 1.2 + s * 1.1 });
+  }
+  for (let i = 0; i < 26; i++) {
+    const y = 0.2 + 0.75 * ((i * 0.618034) % 1);
+    add({ kind: 'bauble', color: BAUBLE_COLORS[i % BAUBLE_COLORS.length], y, a: i * 2.39996, r: radiusAt(y) * 0.98, size: rand(8, 13), alpha: 1, delay: 1.5 + rand(0, 0.7) });
+  }
+  for (let i = 0; i < 160; i++) {
+    add({ color: Math.random() < 0.7 ? 'gold' : 'champagne', y: 1.03, a: rand(0, TAU), r: rand(0.36, 0.5), size: rand(3, 6), alpha: rand(0.25, 0.55), tw: rand(1, 3), amp: 0.5, delay: rand(0, 0.6) });
+  }
+
+  const dust = Array.from({ length: 48 }, () => ({
+    x: Math.random(), y: Math.random(), v: rand(0.004, 0.012), size: rand(3, 6),
+    alpha: rand(0.15, 0.4), ph: rand(0, TAU), color: Math.random() < 0.6 ? 'gold' : 'champagne'
+  }));
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let garland = { scale: 1, swags: [] };
+  let angle = 0.6;
+  let spin = BASE_SPIN;
+  let bloom = 0;
+  let target = 1;
+  let morphAt = 0.15;
+  let regatherAt = Infinity;
+  let now = 0;
+  let start = 0;
+  let last = 0;
+  let frame = 0;
+  let drag = null;
+
+  function morph(to) {
+    for (const p of particles) p.from = p.e;
+    for (const p of baubles) p.from = p.e;
+    star.from = star.e;
+    target = to;
+    morphAt = now;
+    regatherAt = to ? Infinity : now + 3.4;
+  }
+
+  function place(p, time, cx, cy, size, unit) {
+    if (still()) {
+      p.e = 1;
+    } else {
+      const k = clamp01((time - morphAt - (target ? p.delay : p.burst)) / (target ? 1.6 : 1.1));
+      p.e = p.from + (target - p.from) * smooth(k);
+    }
+
+    const turn = p.a + angle + (1 - p.e) * 2.4;
+    const xr = p.r * Math.cos(turn);
+    const zr = p.r * Math.sin(turn);
+    const persp = FOCAL / (FOCAL - zr);
+    let x = cx + xr * size * persp;
+    let y = cy + ((p.y - 0.5) * COS_TILT + zr * SIN_TILT) * size * persp;
+    let alpha = p.alpha * (0.3 + 0.7 * clamp01(zr / 0.8 + 0.5));
+    let scale = unit * persp;
+
+    if (p.e < 1) {
+      const dustX = p.sx * width + Math.sin(time * 0.3 + p.ph) * 24;
+      const dustY = p.sy * height + Math.cos(time * 0.24 + p.ph) * 24;
+      x = dustX + (x - dustX) * p.e;
+      y = dustY + (y - dustY) * p.e;
+      alpha = p.alpha * 0.55 + (alpha - p.alpha * 0.55) * p.e;
+      scale = unit * (0.7 + (persp - 0.7) * p.e);
+    }
+
+    if (p.tw) alpha *= 1 - p.amp * (0.5 + 0.5 * Math.sin(time * p.tw + p.ph));
+    if (p.kind === 'tinsel') alpha *= 0.4 + 1.1 * (0.5 + 0.5 * Math.sin(TAU * (p.s * 5 - time * 0.4))) ** 6;
+    if (p.kind === 'light') {
+      const chase = (0.5 + 0.5 * Math.cos(TAU * (p.s * 2.2 - time * 0.35))) ** 3;
+      alpha *= 0.55 + 0.45 * chase;
+      scale *= 0.85 + 0.3 * chase;
+    }
+
+    p.px = x;
+    p.py = y;
+    p.pz = zr;
+    p.pa = Math.min(1, alpha);
+    p.pd = p.size * scale;
+  }
+
+  function drawBaubles(front) {
+    for (const p of baubles) {
+      if ((p.pz >= 0) !== front) continue;
+      ctx.globalAlpha = p.pa;
+      ctx.drawImage(bauble[p.color], p.px - p.pd / 2, p.py - p.pd / 2, p.pd, p.pd);
+    }
+  }
+
+  function drawStar(x, y, size, time) {
+    if (still()) {
+      star.e = 1;
+    } else {
+      const k = clamp01((time - morphAt - (target ? 2 : 0)) / (target ? 0.9 : 0.35));
+      star.e = star.from + (target - star.from) * smooth(k);
+    }
+    if (star.e < 0.01) return;
+
+    const radius = 0.06 * size * Math.max(0, easeOutBack(star.e));
+    const pulse = 0.85 + 0.15 * Math.sin(time * 2.1);
+
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.7 * star.e * pulse;
+    ctx.drawImage(glow.warm, x - radius * 3.5, y - radius * 3.5, radius * 7, radius * 7);
+    for (const turn of [0, TAU / 4]) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(turn + time * 0.12);
+      ctx.scale(1, 0.05);
+      ctx.globalAlpha = 0.4 * star.e * pulse;
+      ctx.drawImage(glow.champagne, -radius * 4.5, -radius * 4.5, radius * 9, radius * 9);
+      ctx.restore();
+    }
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = Math.min(1, star.e);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(0.8 + 0.2 * Math.cos(time * 0.9), 1);
+    const fill = ctx.createRadialGradient(0, -radius * 0.15, 0, 0, 0, radius);
+    fill.addColorStop(0, '#fff8e6');
+    fill.addColorStop(0.45, '#f2d48a');
+    fill.addColorStop(1, '#b98b38');
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? radius * 0.45 : radius;
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTree(time) {
+    const stage = finale.getBoundingClientRect();
+    const area = treeBox.getBoundingClientRect();
+    const size = Math.min(area.height * 0.78, area.width / 0.95);
+    if (size <= 0) return;
+
+    const cx = area.left - stage.left + area.width / 2;
+    const cy = area.top - stage.top + area.height / 2 - size * 0.03;
+    const unit = Math.min(1.15, Math.max(0.55, size / 560));
+
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.5 * bloom;
+    ctx.drawImage(goldHaze, cx - size * 0.9, cy - size * 0.75, size * 1.8, size * 1.5);
+    ctx.save();
+    ctx.translate(cx, cy + 0.53 * size);
+    ctx.scale(1, 0.2);
+    ctx.globalAlpha = 0.9 * bloom;
+    ctx.drawImage(goldHaze, -size * 0.6, -size * 0.6, size * 1.2, size * 1.2);
+    ctx.restore();
+
+    for (const p of particles) place(p, time, cx, cy, size, unit);
+    for (const p of baubles) place(p, time, cx, cy, size, unit);
+
+    ctx.globalCompositeOperation = 'source-over';
+    drawBaubles(false);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of particles) {
+      if (p.pa < 0.01) continue;
+      ctx.globalAlpha = p.pa;
+      ctx.drawImage(glow[p.color], p.px - p.pd / 2, p.py - p.pd / 2, p.pd, p.pd);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    drawBaubles(true);
+    drawStar(cx, cy - 0.545 * COS_TILT * size, size, time);
+  }
+
+  function layoutGarland() {
+    const scale = Math.min(1, Math.max(0.7, width / 1440));
+    const count = Math.max(2, Math.min(5, Math.round(width / 340)));
+    const span = (width + 24) / count;
+    const sag = Math.min(64, Math.max(30, span * 0.15));
+    const swags = [];
+    for (let i = 0; i < count; i++) {
+      const bulbs = Math.max(4, Math.round(span / (36 * scale)) - 1);
+      swags.push({
+        x0: -12 + i * span,
+        x1: -12 + (i + 1) * span,
+        sag,
+        bulbs: Array.from({ length: bulbs }, (_, j) => ({
+          u: (j + 1) / (bulbs + 1),
+          color: LIGHT_COLORS[(i * bulbs + j) % LIGHT_COLORS.length],
+          tw: rand(0.7, 1.6),
+          ph: rand(0, TAU)
+        }))
+      });
+    }
+    garland = { scale, swags, sag };
+  }
+
+  function drawGarland(time) {
+    const { scale, swags, sag } = garland;
+    const drop = still() ? 1 : easeOutBack(clamp01((time - 0.1) / 1.3));
+    const top = 14 * scale - (sag + 70 * scale) * (1 - drop);
+    const k = 0.95 * scale;
+    const lights = [];
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.6 * scale;
+    ctx.strokeStyle = '#26382d';
+    swags.forEach((swag, i) => {
+      const wind = still() ? 0 : Math.sin(time * 0.55 + i * 0.7) * 0.6 + Math.sin(time * 1.37 + i) * 0.3;
+      const midX = (swag.x0 + swag.x1) / 2 + wind * 10 * scale;
+      const midY = top + 2 * swag.sag * (1 + 0.03 * wind);
+      ctx.beginPath();
+      ctx.moveTo(swag.x0, top);
+      ctx.quadraticCurveTo(midX, midY, swag.x1, top);
+      ctx.stroke();
+
+      for (const bulb of swag.bulbs) {
+        const u = bulb.u;
+        const v = 1 - u;
+        const slope = Math.atan2(2 * (v - u) * (midY - top), 2 * v * (midX - swag.x0) + 2 * u * (swag.x1 - midX));
+        lights.push({
+          bulb,
+          x: v * v * swag.x0 + 2 * u * v * midX + u * u * swag.x1,
+          y: (v * v + u * u) * top + 2 * u * v * midY,
+          tilt: slope * 0.55 + (still() ? 0 : Math.sin(time * bulb.tw * 1.6 + bulb.ph) * 0.1 * (0.4 + Math.abs(wind)))
+        });
+      }
+    });
+
+    for (let i = 1; i < swags.length; i++) {
+      ctx.save();
+      ctx.translate(swags[i].x0, top);
+      ctx.rotate(still() ? 0 : Math.sin(time * 0.8 + i) * 0.04);
+      ctx.drawImage(bow, -25 * scale, -12 * scale, 50 * scale, 36 * scale);
+      ctx.restore();
+    }
+
+    for (const light of lights) {
+      const since = time - 1.2 - (light.x / width) * 1.4;
+      const power = still() ? 1 : clamp01(since / 0.12);
+      const flash = !still() && since > 0 ? Math.exp(-since * 4) * 0.8 : 0;
+      const chase = Math.max(0, Math.cos(TAU * ((light.x / width) * 1.2 - time * 0.15))) ** 14 * 0.45;
+      light.glow = power * (0.8 + 0.2 * Math.sin(time * light.bulb.tw * 2.4 + light.bulb.ph) + chase) + flash;
+
+      const sprites = bulbSprite[light.bulb.color];
+      ctx.save();
+      ctx.translate(light.x, light.y);
+      ctx.rotate(light.tilt);
+      ctx.globalAlpha = 1;
+      ctx.drawImage(sprites.off, -7 * k, 0, 14 * k, 24 * k);
+      ctx.globalAlpha = Math.min(1, light.glow);
+      ctx.drawImage(sprites.on, -7 * k, 0, 14 * k, 24 * k);
+      ctx.restore();
+    }
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (const light of lights) {
+      if (light.glow < 0.01) continue;
+      const d = 64 * scale * (0.8 + 0.25 * Math.min(1.4, light.glow));
+      const gx = light.x - Math.sin(light.tilt) * 15 * k;
+      const gy = light.y + Math.cos(light.tilt) * 15 * k;
+      ctx.globalAlpha = Math.min(1, light.glow * 0.8);
+      ctx.drawImage(glow[light.bulb.color], gx - d / 2, gy - d / 2, d, d);
+    }
+  }
+
+  function drawDust(time) {
+    const fade = still() ? 1 : clamp01(time / 1.5);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const mote of dust) {
+      const x = mote.x * width + Math.sin(time * 0.2 + mote.ph) * 14;
+      const y = ((((mote.y - time * mote.v) % 1) + 1) % 1) * height;
+      ctx.globalAlpha = mote.alpha * fade * (0.55 + 0.45 * Math.sin(time * 1.3 + mote.ph));
+      ctx.drawImage(glow[mote.color], x - mote.size / 2, y - mote.size / 2, mote.size, mote.size);
+    }
+  }
+
+  function render(time, dt) {
+    bloom = still() ? 1 : bloom + (target - bloom) * (1 - Math.exp(-dt * 1.6));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, width, height);
+    drawDust(time);
+    drawTree(time);
+    drawGarland(time);
+  }
+
+  function tick(stamp) {
+    if (!start) start = last = stamp;
+    const dt = Math.min(0.05, (stamp - last) / 1000);
+    last = stamp;
+    now = (stamp - start) / 1000;
+    if (!drag) {
+      spin += (BASE_SPIN - spin) * (1 - Math.exp(-dt * 1.4));
+      angle += spin * dt;
+    }
+    if (!target && now > regatherAt) morph(1);
+    render(now, dt);
+    frame = requestAnimationFrame(tick);
+  }
+
+  function play() {
+    cancelAnimationFrame(frame);
+    if (still()) render(STILL_TIME, 0);
+    else frame = requestAnimationFrame(tick);
+  }
+
+  function resize() {
+    width = finale.clientWidth;
+    height = finale.clientHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    layoutGarland();
+    render(still() ? STILL_TIME : now, 0);
+  }
+
+  treeBox.addEventListener('pointerdown', (event) => {
+    drag = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastT: event.timeStamp, start: event.timeStamp, moved: false };
+    treeBox.setPointerCapture(event.pointerId);
+  });
+
+  treeBox.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    const step = -(event.clientX - drag.lastX) * 0.012;
+    const seconds = Math.max(8, event.timeStamp - drag.lastT) / 1000;
+    drag.lastX = event.clientX;
+    drag.lastT = event.timeStamp;
+    if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 6) drag.moved = true;
+    angle += step;
+    spin = Math.max(-9, Math.min(9, step / seconds));
+    if (still()) render(STILL_TIME, 0);
+  });
+
+  const release = (event) => {
+    if (drag && !drag.moved && event.type === 'pointerup' && event.timeStamp - drag.start < 450 && !still()) morph(target ? 0 : 1);
+    drag = null;
+  };
+  treeBox.addEventListener('pointerup', release);
+  treeBox.addEventListener('pointercancel', release);
+
+  reducedMotion.addEventListener('change', play);
+  const observer = new ResizeObserver(resize);
+  observer.observe(finale);
+  observer.observe(treeBox);
+  resize();
+  play();
+});
+
+// ============================================
 // SECTION KEYBOARD NAVIGATION
 // ============================================
 

@@ -619,6 +619,78 @@ body {
   display: none !important;
 }
 
+/* Each title line stays on one line down to 320 px */
+#finale .hero-title {
+  font-size: clamp(1.5rem, min((100vw - 4rem) / 11, 13.5vh), 6.5rem);
+}
+
+/* Tree and garlands, drawn by js/app.js until data-until */
+.finale-decor,
+.finale-tree {
+  display: none;
+}
+
+#finale.is-festive .container {
+  width: 100%;
+}
+
+#finale.is-festive .finale-stage {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+#finale.is-festive .finale-decor {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#finale.is-festive .finale-tree {
+  position: relative;
+  z-index: var(--z-content);
+  display: block;
+  width: 100%;
+  height: clamp(220px, 40svh, 440px);
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#finale.is-festive .finale-tree:active {
+  cursor: grabbing;
+}
+
+@media (min-width: 900px) {
+  #finale.is-festive .finale-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    gap: 32px;
+  }
+
+  #finale.is-festive .hero-content {
+    margin: 0;
+    text-align: left;
+  }
+
+  #finale.is-festive .hero-logo,
+  #finale.is-festive .hero-subtitle {
+    margin-left: 0;
+  }
+
+  #finale.is-festive .hero-title {
+    font-size: clamp(2.25rem, min(4.4vw, 9.5vh), 4.25rem);
+  }
+
+  #finale.is-festive .finale-tree {
+    height: min(78svh, 720px);
+  }
+}
+
 .hero .glass-button {
   margin: 0;
   padding: 15px 32px;
